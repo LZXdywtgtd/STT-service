@@ -285,7 +285,9 @@ def is_speech(self, audio_chunk: np.ndarray, sample_rate: int) -> bool
 
 ## EmotionRecognizer
 
-情感识别器，基于 speechbrain/emotion-recognition-wav2vec2-IEMOCAP。
+情感识别器，基于 `ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition`，纯 transformers 实现。
+
+模型缓存目录：`models/emotion/`（项目本地目录）
 
 ### 构造函数
 
@@ -296,6 +298,17 @@ def __init__(self, config: dict)
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | `config` | `dict` | 情感识别配置节 |
+
+### 配置项
+
+config 中支持的键：
+
+| 键 | 类型 | 默认值 | 说明 |
+|---|------|--------|------|
+| `model` | `str` | `"ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition"` | HuggingFace 模型名称 |
+| `device` | `str` | `"cuda"` | 设备：`cuda` 或 `cpu` |
+| `batch_size` | `int` | `8` | 批处理大小 |
+| `confidence_threshold` | `float` | `0.6` | 置信度阈值 |
 
 ### 方法
 
@@ -471,7 +484,7 @@ class TranscribedSegment:
 
 ## 情感标签映射
 
-7类情感标签（基于 IEMOCAP 数据集）：
+8类情感标签（基于 ehcalabres 模型）：
 
 | 标签 | 中文 | Emoji |
 |------|------|-------|
@@ -480,8 +493,9 @@ class TranscribedSegment:
 | `sad` | 悲伤 | 😢 |
 | `angry` | 愤怒 | 😠 |
 | `surprised` | 惊讶 | 😲 |
-| `fear` | 恐惧 | 😨 |
+| `fearful` | 恐惧 | 😨 |
 | `disgust` | 厌恶 | 🤢 |
+| `calm` | 平静 | 😌 |
 
 ### 工具函数
 
@@ -491,6 +505,9 @@ class TranscribedSegment:
 from src.emotion.emotion_mapper import (
     EMOJI_MAP,           # 情感 -> Emoji 映射字典
     EMOTION_LABELS_CN,   # 情感 -> 中文 映射字典
+    EHCALABRES_LABELS,   # ehcalabres 模型标签映射
+    IEMOCAP_LABELS,      # IEMOCAP 模型标签映射（备用）
+    set_emotion_labels(model_name),  # 根据模型设置标签映射
     get_emoji(emotion),        # 获取 Emoji
     get_emotion_cn(emotion),  # 获取中文名称
     get_emotion_idx(label),   # 获取情感索引
@@ -546,7 +563,7 @@ finally:
 | | `device` | `str` | `"cuda"` | 设备 |
 | | `compute_type` | `str` | `"float16"` | 计算精度 |
 | **emotion** | `enabled` | `bool` | `true` | 启用情感识别 |
-| | `model` | `str` | `"speechbrain/..."` | 情感模型 |
+| | `model` | `str` | `"ehcalabres/..."` | 情感模型 |
 | | `device` | `str` | `"cuda"` | 设备 |
 | | `batch_size` | `int` | `8` | 批处理大小 |
 | | `confidence_threshold` | `float` | `0.6` | 置信度阈值 |
