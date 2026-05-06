@@ -175,16 +175,14 @@ function Install-Dependencies {
 function Download-Models {
     Write-Host "[6/7] models..." -ForegroundColor Yellow
 
-    # Whisper 模型（faster-whisper 会自动缓存到 HF）
+    # Whisper 模型
     python -c "from faster_whisper import WhisperModel; model = WhisperModel('large-v3', device='cpu', compute_type='int8')" 2>&1 | Out-Null
     Write-Host "  whisper done" -ForegroundColor Green
 
     if (Test-Path (Join-Path $ProjectRoot "src\emotion\emotion_recognizer.py")) {
-        $env:HF_ENDPOINT = "https://hf-mirror.com"
         $modelDir = Join-Path $ProjectRoot "models\emotion"
-        $modelName = "ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition"
 
-        # 检查本地是否存在模型（检查 snapshots 目录）
+        # 检查本地是否存在模型
         $hasModel = $false
         if (Test-Path $modelDir) {
             $snapshots = Get-ChildItem -Path $modelDir -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*snapshots*" }
@@ -196,38 +194,22 @@ function Download-Models {
         } else {
             Write-Host "  downloading emotion model..." -ForegroundColor Cyan
 
-            # 创建临时脚本
-            $tempScript = "$env:TEMP\download_emotion_model.py"
-            @"
-import os, sys, traceback
-os.environ['HF_ENDPOINT'] = 'https://hf-mirror.com'
-try:
-    from transformers import Wav2Vec2ForSequenceClassification
-    model = Wav2Vec2ForSequenceClassification.from_pretrained(
-        '$modelName',
-        cache_dir=r'$modelDir'
-    )
-    print('SUCCESS')
-except Exception as e:
-    print('ERROR: ' + str(e), file=sys.stderr)
-    traceback.print_exc(file=sys.stderr)
-    sys.exit(1)
-"@ | Out-File -FilePath $tempScript -Encoding UTF8
+            # 使用独立的 Python 脚本下载
+            $downloadScript = Join-Path $ProjectRoot "download_model.py"
+            if (Test-Path $downloadScript) {
+                $output = python $downloadScript 2>&1
+                $exitCode = $LASTEXITCODE
 
-            $output = python $tempScript 2>&1
-            $exitCode = $LASTEXITCODE
-            Remove-Item $tempScript -Force -ErrorAction SilentlyContinue
-
-            if ($exitCode -eq 0 -and $output -match "SUCCESS") {
-                Write-Host "  emotion done" -ForegroundColor Green
-            } else {
-                Write-Host "  emotion failed" -ForegroundColor Red
-                # 显示错误信息
-                $output | Select-Object -Last 5 | ForEach-Object {
-                    if ($_.ToString().Trim()) {
-                        Write-Host "    $_" -ForegroundColor Gray
+                if ($exitCode -eq 0) {
+                    Write-Host "  emotion done" -ForegroundColor Green
+                } else {
+                    Write-Host "  emotion failed" -ForegroundColor Red
+                    $output | Select-Object -Last 5 | ForEach-Object {
+                        if ($_.ToString().Trim()) { Write-Host "    $_" -ForegroundColor Gray }
                     }
                 }
+            } else {
+                Write-Host "  emotion: download script not found" -ForegroundColor Yellow
             }
         }
     }
