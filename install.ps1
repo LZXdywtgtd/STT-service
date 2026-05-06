@@ -197,16 +197,11 @@ function Download-Models {
             # 使用独立的 Python 脚本下载
             $downloadScript = Join-Path $ProjectRoot "download_model.py"
             if (Test-Path $downloadScript) {
-                $output = python $downloadScript 2>&1
-                $exitCode = $LASTEXITCODE
-
-                if ($exitCode -eq 0) {
+                & python $downloadScript 2>&1 | Out-Null
+                if ($LASTEXITCODE -eq 0) {
                     Write-Host "  emotion done" -ForegroundColor Green
                 } else {
-                    Write-Host "  emotion failed" -ForegroundColor Red
-                    $output | Select-Object -Last 5 | ForEach-Object {
-                        if ($_.ToString().Trim()) { Write-Host "    $_" -ForegroundColor Gray }
-                    }
+                    Write-Host "  emotion failed (exit code: $LASTEXITCODE)" -ForegroundColor Red
                 }
             } else {
                 Write-Host "  emotion: download script not found" -ForegroundColor Yellow
