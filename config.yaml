@@ -1,0 +1,166 @@
+# Whisper STT Windows 配置文件
+# 版本: 1.0.0
+# 更新: 2026-05-03
+
+# ============================================================
+# 模型配置
+# ============================================================
+model:
+  # 模型名称: tiny/small/medium/large-v3
+  # 注意: large-v3需要8GB+显存
+  name: "large-v3"
+
+  # 设备: cuda (GPU) / cpu
+  device: "cuda"
+
+  # 计算精度: float16 (GPU) / int8float16 / int8
+  compute_type: "float16"
+
+  # 下载模型时使用的代理 (留空则不使用代理)
+  # hf_proxy: ""
+
+# ============================================================
+# VAD (语音活动检测) 配置
+# ============================================================
+vad:
+  # 是否启用VAD (启用后可跳过静音片段，加快处理速度)
+  enabled: true
+
+  # VAD模型: silero_v5 (推荐)
+  model: "silero_v5"
+
+  # 语音检测阈值 (0.0-1.0)，越高越严格
+  threshold: 0.5
+
+  # 最小语音时长(毫秒)，低于此值被视为噪声
+  min_speech_duration_ms: 250
+
+  # 最小静音时长(毫秒)，超过此值视为句子结束
+  min_silence_duration_ms: 500
+
+# ============================================================
+# 识别配置
+# ============================================================
+recognition:
+  # 语言: auto (自动检测) / zh / en / ja 等
+  language: "auto"
+
+  # Beam search参数
+  beam_size: 5
+
+  # 采样数量
+  best_of: 5
+
+  # 耐心值
+  patience: 1.0
+
+  # 是否输出词级时间戳 (用于SRT/VTT字幕)
+  word_timestamps: true
+
+  # 初始提示 (可提升特定术语识别准确率)
+  initial_prompt: ""
+
+# ============================================================
+# 情感识别配置
+# ============================================================
+emotion:
+  # 是否启用情感识别
+  enabled: true
+
+  # 情感识别模型
+  model: "speechbrain/emotion-recognition-wav2vec2-IEMOCAP"
+
+  # 设备: cuda (GPU) / cpu
+  device: "cuda"
+
+  # 批处理大小
+  batch_size: 8
+
+  # 置信度阈值
+  confidence_threshold: 0.6
+
+  # 聚合粒度: segment / utterance
+  aggregate_by: "segment"
+
+  # 在SRT字幕中显示emoji
+  show_emoji_in_srt: true
+
+# ============================================================
+# 说话人分离配置
+# ============================================================
+speaker:
+  # 是否启用说话人分离
+  enabled: false
+
+  # 最少说话人数量
+  min_speakers: 1
+
+  # 最多说话人数量
+  max_speakers: 10
+
+# ============================================================
+# 输出配置
+# ============================================================
+output:
+  # 输出格式列表: srt / vtt / json / txt
+  formats:
+    - "srt"
+    - "vtt"
+    - "json"
+
+  # 是否包含词级时间戳
+  include_word_timestamps: true
+
+  # 是否包含说话人标签
+  include_speaker_labels: true
+
+  # 是否包含情感分析结果
+  include_emotion: true
+
+  # 输出目录 (留空则使用音频文件同目录)
+  output_dir: ""
+
+# ============================================================
+# Windows专用配置
+# ============================================================
+windows:
+  # 临时文件目录
+  temp_dir: "%TEMP%\\whisper_stt"
+
+  # 每块音频时长(秒)，不建议超过30秒
+  chunk_duration: 30
+
+  # 进度更新间隔(秒)
+  progress_update_interval: 1
+
+  # 完成时是否弹出Windows通知
+  notification_on_complete: true
+
+  # 是否启用GPU显存和温度监控
+  gpu_monitor_enabled: true
+
+  # 音频块并发数 (GPU显存不够时减小此值)
+  batch_size: 1
+
+# ============================================================
+# 断点续传配置
+# ============================================================
+checkpoint:
+  # 是否启用断点续传
+  enabled: true
+
+  # 进度保存间隔(秒)
+  save_interval: 60
+
+  # 检查点文件扩展名
+  extension: ".pkl"
+
+# ============================================================
+# 日志配置
+# ============================================================
+logging:
+  # 日志级别: DEBUG / INFO / WARNING / ERROR
+  level: "INFO"
+
+  # 是否显示详细进度信息
+  verbose: true
