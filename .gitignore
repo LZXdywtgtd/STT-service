@@ -1,2 +1,10 @@
 __pycache__/
 *.pyc
+
+# 模型文件（可从 HuggingFace 重新下载）
+models/
+pretrained_models/
+
+# 缓存
+*.egg-info/
+.eggs/

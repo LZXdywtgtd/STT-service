@@ -175,15 +175,40 @@ function Install-Dependencies {
 function Download-Models {
     Write-Host "[6/7] models..." -ForegroundColor Yellow
     try {
+        # Whisper 模型（faster-whisper 会自动缓存到 HF）
         python -c "from faster_whisper import WhisperModel; model = WhisperModel('large-v3', device='cpu', compute_type='int8')" 2>&1 | Out-Null
         Write-Host "  whisper done" -ForegroundColor Green
+
         if (Test-Path (Join-Path $ProjectRoot "src\emotion\emotion_recognizer.py")) {
             $env:HF_ENDPOINT = "https://hf-mirror.com"
-            python -c "from speechbrain.inference.EncoderClassifier import Pretrained; Pretrained.from_hparams('speechbrain/emotion-recognition-wav2vec2-IEMOCAP')" 2>&1 | Out-Null
-            Write-Host "  emotion done" -ForegroundColor Green
+            $modelDir = Join-Path $ProjectRoot "models\emotion"
+            $modelName = "ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition"
+
+            # 检查本地是否存在模型
+            $snapshotDir = Get-ChildItem -Path $modelDir -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "snapshots*" } | Select-Object -First 1
+            if ($snapshotDir) {
+                Write-Host "  emotion done (cached)" -ForegroundColor Green
+            } else {
+                Write-Host "  downloading emotion model..." -ForegroundColor Cyan
+                python -c "
+import os
+os.environ.setdefault('HF_ENDPOINT', 'https://hf-mirror.com')
+from transformers import Wav2Vec2ForSequenceClassification
+model = Wav2Vec2ForSequenceClassification.from_pretrained('$modelName', cache_dir='$modelDir')
+print('done')
+" 2>&1 | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Host "  emotion done" -ForegroundColor Green
+                } else {
+                    Write-Host "  emotion failed" -ForegroundColor Red
+                }
+            }
         }
         return $true
-    } catch { Write-Host "  will download at first run" -ForegroundColor Gray; return $true }
+    } catch {
+        Write-Host "  will download at first run" -ForegroundColor Gray
+        return $true
+    }
 }
 
 function Test-Installation {

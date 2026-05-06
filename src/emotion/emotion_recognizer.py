@@ -6,6 +6,7 @@
 
 import gc
 import os
+from pathlib import Path
 from dataclasses import dataclass
 from typing import List, Dict, Optional, Tuple
 
@@ -18,6 +19,10 @@ from .emotion_mapper import EMOTION_LABELS, EMOJI_MAP, get_emoji, set_emotion_la
 # 配置 HuggingFace 镜像站（国内加速）
 HF_MIRROR = os.environ.get('HF_ENDPOINT') or os.environ.get('HF_MIRROR') or 'https://hf-mirror.com'
 os.environ.setdefault('HF_ENDPOINT', HF_MIRROR)
+
+# 模型本地缓存目录（项目目录下）
+PROJECT_ROOT = Path(__file__).parent.parent.parent
+LOCAL_MODEL_DIR = PROJECT_ROOT / "models" / "emotion"
 
 
 @dataclass
@@ -62,8 +67,17 @@ class EmotionRecognizer:
 
         from transformers import Wav2Vec2ForSequenceClassification, Wav2Vec2FeatureExtractor
 
-        self._feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(self.model_name)
-        self._model = Wav2Vec2ForSequenceClassification.from_pretrained(self.model_name)
+        # 优先使用本地模型，否则从 HF 下载
+        cache_dir = str(LOCAL_MODEL_DIR) if LOCAL_MODEL_DIR.exists() else None
+
+        self._feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            self.model_name,
+            cache_dir=cache_dir
+        )
+        self._model = Wav2Vec2ForSequenceClassification.from_pretrained(
+            self.model_name,
+            cache_dir=cache_dir
+        )
         self._model.to(self.device)
         self._model.eval()
 
