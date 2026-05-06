@@ -1,4 +1,4 @@
-﻿# Whisper STT Windows installer v1.1.1
+﻿# Whisper STT Windows installer v1.2.0
 
 param(
     [switch]$SkipPythonCheck,
@@ -172,6 +172,26 @@ function Install-Dependencies {
     return $true
 }
 
+function Install-Ctranslate2 {
+    Write-Host "[5.5/7] ctranslate2..." -ForegroundColor Yellow
+    # 重新安装 ctranslate2 以匹配 PyTorch CUDA 版本
+    try {
+        $cudaVersion = python -c "import torch; print(torch.version.cuda)" 2>$null
+        if ($cudaVersion) {
+            Write-Host "  detected CUDA $cudaVersion, reinstalling..." -ForegroundColor Cyan
+            $pipArgs = "--extra-index-url https://download.pytorch.org/whl/cu${cudaVersion.Replace('.', '')}"
+            pip uninstall ctranslate2 -y 2>$null | Out-Null
+            pip install ctranslate2 $pipArgs 2>&1 | Out-Null
+            Write-Host "  done" -ForegroundColor Green
+        } else {
+            Write-Host "  skip (CPU mode)" -ForegroundColor Gray
+        }
+    } catch {
+        Write-Host "  skip" -ForegroundColor Gray
+    }
+    return $true
+}
+
 function Download-Models {
     Write-Host "[6/7] models..." -ForegroundColor Yellow
 
@@ -255,6 +275,7 @@ function Install-WhisperSTT {
     }
     Install-PyTorch -CUDAVersion $cudaToUse
     if (-not (Install-Dependencies)) { exit 1 }
+    Install-Ctranslate2
     Download-Models
     if (Test-Installation) {
         Write-Host ""

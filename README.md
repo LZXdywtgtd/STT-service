@@ -230,8 +230,19 @@ Remove-Item -Recurse "$env:USERPROFILE\.cache\huggingface\hub"
 **A:** 确认安装了PyTorch的CUDA版本，并确保NVIDIA驱动已更新。
 
 ```powershell
-pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+python -c "import torch; print('CUDA:', torch.cuda.is_available())"
 ```
+
+### Q: 提示 "Library cublas64_12.dll is not found"
+**A:** ctranslate2 版本与 PyTorch CUDA 版本不匹配。需要重新安装 ctranslate2：
+
+```powershell
+pip uninstall ctranslate2 -y
+pip install ctranslate2 --extra-index-url https://download.pytorch.org/whl/cu130
+```
+
+**原因**：ctranslate2 默认版本编译时链接了 CUDA 12 库，但 PyTorch 2.11+ 使用 CUDA 13。
+重新安装后使用 PyTorch 自带的 CUDA 库即可解决。
 
 ### Q: 提示 "ffmpeg not found"
 **A:** `install.ps1` 会自动下载ffmpeg。手动安装：https://ffmpeg.org/download.html
