@@ -234,15 +234,18 @@ python -c "import torch; print('CUDA:', torch.cuda.is_available())"
 ```
 
 ### Q: 提示 "Library cublas64_12.dll is not found"
-**A:** ctranslate2 版本与 PyTorch CUDA 版本不匹配。需要重新安装 ctranslate2：
+**A:** 此问题已自动解决。ctranslate2 预编译版本依赖 CUDA 12 库，但 PyTorch 2.11+ 使用 CUDA 13。
 
+模块加载时自动将 PyTorch 的 `cublas64_13.dll` 和 `cublasLt64_13.dll` 复制到 ctranslate2 目录，无需手动处理。
+
+如需手动处理：
 ```powershell
-pip uninstall ctranslate2 -y
-pip install ctranslate2 --extra-index-url https://download.pytorch.org/whl/cu130
+# 复制 PyTorch 的 CUDA 库到 ctranslate2 目录
+$torchLib = "D:\Python\python313\Lib\site-packages\torch\lib"
+$ct2Dir = "D:\Python\python313\Lib\site-packages\ctranslate2"
+Copy-Item "$torchLib\cublas64_13.dll" "$ct2Dir\"
+Copy-Item "$torchLib\cublasLt64_13.dll" "$ct2Dir\"
 ```
-
-**原因**：ctranslate2 默认版本编译时链接了 CUDA 12 库，但 PyTorch 2.11+ 使用 CUDA 13。
-重新安装后使用 PyTorch 自带的 CUDA 库即可解决。
 
 ### Q: 提示 "ffmpeg not found"
 **A:** `install.ps1` 会自动下载ffmpeg。手动安装：https://ffmpeg.org/download.html

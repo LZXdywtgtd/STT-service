@@ -11,12 +11,12 @@ model:
   name: "large-v3"
 
   # 设备: cuda (GPU) / cpu
-  # 注意: GPU 模式需要 CUDA 12 Runtime (https://developer.nvidia.com/cuda/12.6.1/download-archive)
-  # 如果遇到 cublas64_12.dll 错误，请安装 CUDA 12 Runtime 或改用 cpu
-  device: "cpu"
+  # 注意: 自动解决 ctranslate2 与 PyTorch CUDA 版本兼容问题
+  # 将 PyTorch 的 cublas64_13.dll 复制到 ctranslate2 目录
+  device: "cuda"
 
   # 计算精度: float16 (GPU) / int8float16 / int8
-  compute_type: "int8"
+  compute_type: "float16"
 
   # 下载模型时使用的代理 (留空则不使用代理)
   # hf_proxy: ""

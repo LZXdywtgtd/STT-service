@@ -4,12 +4,39 @@ faster-whisper 封装，支持VAD、流式处理、断点续传
 """
 
 import gc
+import os
 import torch
 from dataclasses import dataclass
 from typing import Iterator, List, Dict, Any, Optional, Tuple
 
 import numpy as np
 from faster_whisper import WhisperModel
+
+
+def _setup_cuda_libraries():
+    """设置CUDA库路径以解决ctranslate2与PyTorch的CUDA版本兼容问题
+
+    问题：ctranslate2 预编译版本依赖 cublas64_12.dll，但 PyTorch 2.11+ 使用 CUDA 13。
+    解决：将 PyTorch 的 cublas64_13.dll 复制到 ctranslate2 目录。
+    """
+    if not torch.cuda.is_available():
+        return
+
+    import shutil
+    import ctranslate2
+
+    ct2_dir = os.path.dirname(ctranslate2.__file__)
+    torch_lib = os.path.join(torch.__path__[0], "lib")
+
+    # 复制 cublas64_13.dll 和 cublasLt64_13.dll 到 ctranslate2 目录
+    for dll_name in ("cublas64_13.dll", "cublasLt64_13.dll"):
+        src = os.path.join(torch_lib, dll_name)
+        dst = os.path.join(ct2_dir, dll_name)
+        if os.path.exists(src) and not os.path.exists(dst):
+            shutil.copy2(src, dst)
+
+
+_setup_cuda_libraries()
 
 
 @dataclass
@@ -265,6 +292,3 @@ class TranscriptionEngine:
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
-
-
-import os
