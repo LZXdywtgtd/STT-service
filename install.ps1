@@ -174,61 +174,65 @@ function Install-Dependencies {
 
 function Download-Models {
     Write-Host "[6/7] models..." -ForegroundColor Yellow
-    try {
-        # Whisper 模型（faster-whisper 会自动缓存到 HF）
-        python -c "from faster_whisper import WhisperModel; model = WhisperModel('large-v3', device='cpu', compute_type='int8')" 2>&1 | Out-Null
-        Write-Host "  whisper done" -ForegroundColor Green
 
-        if (Test-Path (Join-Path $ProjectRoot "src\emotion\emotion_recognizer.py")) {
-            $env:HF_ENDPOINT = "https://hf-mirror.com"
-            $modelDir = Join-Path $ProjectRoot "models\emotion"
-            $modelName = "ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition"
+    # Whisper 模型（faster-whisper 会自动缓存到 HF）
+    python -c "from faster_whisper import WhisperModel; model = WhisperModel('large-v3', device='cpu', compute_type='int8')" 2>&1 | Out-Null
+    Write-Host "  whisper done" -ForegroundColor Green
 
-            # 检查本地是否存在模型
-            $snapshotDir = Get-ChildItem -Path $modelDir -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "snapshots*" } | Select-Object -First 1
-            if ($snapshotDir) {
-                Write-Host "  emotion done (cached)" -ForegroundColor Green
-            } else {
-                Write-Host "  downloading emotion model..." -ForegroundColor Cyan
-                # 捕获输出和错误
-                $output = python -c "
-import os, sys
-os.environ.setdefault('HF_ENDPOINT', 'https://hf-mirror.com')
-from transformers import Wav2Vec2ForSequenceClassification
+    if (Test-Path (Join-Path $ProjectRoot "src\emotion\emotion_recognizer.py")) {
+        $env:HF_ENDPOINT = "https://hf-mirror.com"
+        $modelDir = Join-Path $ProjectRoot "models\emotion"
+        $modelName = "ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition"
+
+        # 检查本地是否存在模型（检查 snapshots 目录）
+        $hasModel = $false
+        if (Test-Path $modelDir) {
+            $snapshots = Get-ChildItem -Path $modelDir -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*snapshots*" }
+            if ($snapshots) { $hasModel = $true }
+        }
+
+        if ($hasModel) {
+            Write-Host "  emotion done (cached)" -ForegroundColor Green
+        } else {
+            Write-Host "  downloading emotion model..." -ForegroundColor Cyan
+
+            # 创建临时脚本
+            $tempScript = "$env:TEMP\download_emotion_model.py"
+            @"
+import os, sys, traceback
+os.environ['HF_ENDPOINT'] = 'https://hf-mirror.com'
 try:
-    model = Wav2Vec2ForSequenceClassification.from_pretrained('$modelName', cache_dir='$modelDir')
+    from transformers import Wav2Vec2ForSequenceClassification
+    model = Wav2Vec2ForSequenceClassification.from_pretrained(
+        '$modelName',
+        cache_dir=r'$modelDir'
+    )
     print('SUCCESS')
 except Exception as e:
-    print(f'ERROR: {e}', file=sys.stderr)
+    print('ERROR: ' + str(e), file=sys.stderr)
+    traceback.print_exc(file=sys.stderr)
     sys.exit(1)
-" 2>&1
-                $exitCode = $LASTEXITCODE
-                if ($exitCode -eq 0 -and $output -match "SUCCESS") {
-                    Write-Host "  emotion done" -ForegroundColor Green
-                } else {
-                    Write-Host "  emotion failed" -ForegroundColor Red
-                    # 显示错误详情
-                    $errorLine = $output | Where-Object { $_ -match "ERROR:" } | Select-Object -First 1
-                    if ($errorLine) {
-                        $errorMsg = $errorLine -replace "ERROR: ", ""
-                        Write-Host "    错误: $errorMsg" -ForegroundColor Red
-                    } else {
-                        # 显示最后几行输出（通常是错误）
-                        $lastLines = $output | Select-Object -Last 5
-                        foreach ($line in $lastLines) {
-                            if ($line -and $line.Trim()) {
-                                Write-Host "    $line" -ForegroundColor Red
-                            }
-                        }
+"@ | Out-File -FilePath $tempScript -Encoding UTF8
+
+            $output = python $tempScript 2>&1
+            $exitCode = $LASTEXITCODE
+            Remove-Item $tempScript -Force -ErrorAction SilentlyContinue
+
+            if ($exitCode -eq 0 -and $output -match "SUCCESS") {
+                Write-Host "  emotion done" -ForegroundColor Green
+            } else {
+                Write-Host "  emotion failed" -ForegroundColor Red
+                # 显示错误信息
+                $output | Select-Object -Last 5 | ForEach-Object {
+                    if ($_.ToString().Trim()) {
+                        Write-Host "    $_" -ForegroundColor Gray
                     }
                 }
             }
         }
-        return $true
-    } catch {
-        Write-Host "  will download at first run" -ForegroundColor Gray
-        return $true
     }
+
+    return $true
 }
 
 function Test-Installation {
