@@ -197,11 +197,20 @@ function Download-Models {
             # 使用独立的 Python 脚本下载
             $downloadScript = Join-Path $ProjectRoot "download_model.py"
             if (Test-Path $downloadScript) {
-                & python $downloadScript 2>&1 | Out-Null
-                if ($LASTEXITCODE -eq 0) {
-                    Write-Host "  emotion done" -ForegroundColor Green
-                } else {
-                    Write-Host "  emotion failed (exit code: $LASTEXITCODE)" -ForegroundColor Red
+                try {
+                    $process = Start-Process -FilePath "python" -ArgumentList $downloadScript -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$env:TEMP\emotion_out.txt" -RedirectStandardError "$env:TEMP\emotion_err.txt"
+                    if ($process.ExitCode -eq 0) {
+                        Write-Host "  emotion done" -ForegroundColor Green
+                    } else {
+                        Write-Host "  emotion failed (exit code: $($process.ExitCode))" -ForegroundColor Red
+                        $err = Get-Content "$env:TEMP\emotion_err.txt" -ErrorAction SilentlyContinue
+                        if ($err) { Write-Host "    $err" -ForegroundColor Gray }
+                    }
+                } catch {
+                    Write-Host "  emotion failed: $_" -ForegroundColor Red
+                } finally {
+                    Remove-Item "$env:TEMP\emotion_out.txt" -Force -ErrorAction SilentlyContinue
+                    Remove-Item "$env:TEMP\emotion_err.txt" -Force -ErrorAction SilentlyContinue
                 }
             } else {
                 Write-Host "  emotion: download script not found" -ForegroundColor Yellow
