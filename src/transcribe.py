@@ -8,6 +8,10 @@ import gc
 import os
 import sys
 import time
+
+# 设置 HuggingFace 镜像站（国内加速）
+os.environ.setdefault('HF_ENDPOINT', 'https://hf-mirror.com')
+
 import yaml
 import threading
 import queue

@@ -1,20 +1,84 @@
 """
 情感标签与可视化映射模块
-IEMOCAP 7类情感标签映射
+支持多种情感识别模型的标签映射
 """
 
-from typing import Dict
+from typing import Dict, Optional, List
 
-# IEMOCAP 情感标签映射（索引 -> 英文标签）
-EMOTION_LABELS: Dict[int, str] = {
-    0: 'neutral',   # neu - 中性
-    1: 'happy',     # hap - 高兴
-    2: 'sad',       # sad - 悲伤
-    3: 'angry',     # ang - 愤怒
-    4: 'surprised', # sur - 惊讶
-    5: 'fear',      # fea - 恐惧
-    6: 'disgust',   # dis - 厌恶
+# ============================================================
+# IEMOCAP 7类情感标签映射（speechbrain 模型）
+# ============================================================
+IEMOCAP_LABELS: Dict[int, str] = {
+    0: 'neutral',
+    1: 'happy',
+    2: 'sad',
+    3: 'angry',
+    4: 'surprised',
+    5: 'fear',
+    6: 'disgust',
 }
+
+# ============================================================
+# ehcalabres 8类情感标签映射（transformers 模型）
+# ============================================================
+EHCALABRES_LABELS: Dict[int, str] = {
+    0: 'angry',
+    1: 'calm',
+    2: 'disgust',
+    3: 'fearful',
+    4: 'happy',
+    5: 'neutral',
+    6: 'sad',
+    7: 'surprised',
+}
+
+# 默认使用 IEMOCAP 标签（向后兼容）
+EMOTION_LABELS: Dict[int, str] = IEMOCAP_LABELS.copy()
+
+# Emoji 映射（兼容两种模型）
+EMOJI_MAP: Dict[str, str] = {
+    'neutral': '😐',
+    'happy': '😊',
+    'sad': '😢',
+    'angry': '😠',
+    'surprised': '😲',
+    'fear': '😨',
+    'fearful': '😨',
+    'disgust': '🤢',
+    'calm': '😌',
+}
+
+# 英文标签 -> 中文标签
+EMOTION_LABELS_CN: Dict[str, str] = {
+    'neutral': '中性',
+    'happy': '高兴',
+    'sad': '悲伤',
+    'angry': '愤怒',
+    'surprised': '惊讶',
+    'fear': '恐惧',
+    'fearful': '恐惧',
+    'disgust': '厌恶',
+    'calm': '平静',
+}
+
+
+def set_emotion_labels(model_name: str):
+    """
+    根据模型名称设置情感标签映射
+    直接修改 EMOTION_LABELS 字典内容，所有引用都会看到变化
+
+    Args:
+        model_name: HuggingFace 模型名称
+    """
+    global EMOTION_LABELS
+    if 'ehcalabres' in model_name.lower():
+        source = EHCALABRES_LABELS
+    else:
+        source = IEMOCAP_LABELS
+
+    # 直接更新字典内容，而不是重新赋值
+    EMOTION_LABELS.clear()
+    EMOTION_LABELS.update(source)
 
 # 英文标签 -> 中文标签
 EMOTION_LABELS_CN: Dict[str, str] = {

@@ -21,7 +21,9 @@
 - **SRT/VTT字幕**：支持带时间戳的字幕文件
 
 ### 情感识别
-- **7类情感**：neutral（中性）、happy（高兴）、sad（悲伤）、angry（愤怒）、surprised（惊讶）、fear（恐惧）、disgust（厌恶）
+- **8类情感**：angry、calm、disgust、fearful、happy、neutral、sad、surprised
+- **纯 transformers 实现**：无需 speechbrain 依赖，兼容性好
+- **HuggingFace 镜像加速**：自动使用 hf-mirror.com 国内镜像
 - **并行处理**：与ASR并行，不显著增加总时间
 - **置信度评分**：每个情感标签附带0-1置信度分数
 - **Emoji可视化**：SRT/VTT字幕显示情感emoji
@@ -199,8 +201,11 @@ STT-service/
 | `sad` | 悲伤 | 😢 |
 | `angry` | 愤怒 | 😠 |
 | `surprised` | 惊讶 | 😲 |
-| `fear` | 恐惧 | 😨 |
+| `fearful` | 恐惧 | 😨 |
 | `disgust` | 厌恶 | 🤢 |
+| `calm` | 平静 | 😌 |
+
+> 注意：情感识别模型使用纯 transformers 实现，自动从 HuggingFace 镜像下载，无需魔法上网。
 
 ## 常见问题
 

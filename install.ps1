@@ -1,4 +1,4 @@
-﻿# Whisper STT Windows installer v1.1.0
+﻿# Whisper STT Windows installer v1.1.1
 
 param(
     [switch]$SkipPythonCheck,
@@ -178,6 +178,7 @@ function Download-Models {
         python -c "from faster_whisper import WhisperModel; model = WhisperModel('large-v3', device='cpu', compute_type='int8')" 2>&1 | Out-Null
         Write-Host "  whisper done" -ForegroundColor Green
         if (Test-Path (Join-Path $ProjectRoot "src\emotion\emotion_recognizer.py")) {
+            $env:HF_ENDPOINT = "https://hf-mirror.com"
             python -c "from speechbrain.inference.EncoderClassifier import Pretrained; Pretrained.from_hparams('speechbrain/emotion-recognition-wav2vec2-IEMOCAP')" 2>&1 | Out-Null
             Write-Host "  emotion done" -ForegroundColor Green
         }

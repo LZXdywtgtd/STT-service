@@ -13,8 +13,8 @@ faster-whisper>=1.0.0
 # ============================================================
 # 情感识别
 # ============================================================
-# speechbrain: 情感识别框架
-speechbrain>=0.5.15
+# speechbrain: 情感识别框架（固定版本避免API不兼容）
+speechbrain>=0.5.15,<1.0
 # transformers: 用于加载HuggingFace模型
 transformers>=4.35.0
 # librosa: 音频处理

@@ -68,7 +68,10 @@ emotion:
   enabled: true
 
   # 情感识别模型
-  model: "speechbrain/emotion-recognition-wav2vec2-IEMOCAP"
+  # 可用模型:
+  #   - ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition (英文，支持16种情感，标准safetensors格式)
+  #   - speechbrain/emotion-recognition-wav2vec2-IEMOCAP (英文，支持7种情感，需speechbrain库)
+  model: "ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition"
 
   # 设备: cuda (GPU) / cpu
   device: "cuda"
