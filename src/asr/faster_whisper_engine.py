@@ -17,23 +17,27 @@ def _setup_cuda_libraries():
     """设置CUDA库路径以解决ctranslate2与PyTorch的CUDA版本兼容问题
 
     问题：ctranslate2 预编译版本依赖 cublas64_12.dll，但 PyTorch 2.11+ 使用 CUDA 13。
-    解决：将 PyTorch 的 cublas64_13.dll 复制到 ctranslate2 目录。
+    解决：将 PyTorch 的 cublas64_13.dll 复制到 ctranslate2 目录，并创建 cublas64_12.dll 别名。
     """
     if not torch.cuda.is_available():
         return
 
-    import shutil
     import ctranslate2
 
     ct2_dir = os.path.dirname(ctranslate2.__file__)
     torch_lib = os.path.join(torch.__path__[0], "lib")
 
-    # 复制 cublas64_13.dll 和 cublasLt64_13.dll 到 ctranslate2 目录
+    # 复制 cublas 库到 ctranslate2 目录
     for dll_name in ("cublas64_13.dll", "cublasLt64_13.dll"):
         src = os.path.join(torch_lib, dll_name)
         dst = os.path.join(ct2_dir, dll_name)
         if os.path.exists(src) and not os.path.exists(dst):
             shutil.copy2(src, dst)
+
+        # 创建 cublas64_12.dll 别名（ctranslate2 预编译版本依赖此名称）
+        dst_12 = os.path.join(ct2_dir, dll_name.replace("_13", "_12"))
+        if not os.path.exists(dst_12) and os.path.exists(dst):
+            shutil.copy2(dst, dst_12)
 
 
 _setup_cuda_libraries()
