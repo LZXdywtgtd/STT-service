@@ -59,7 +59,11 @@ cd D:\Desktop\team_project\STT-service
 - 自动检测 CUDA 版本并匹配合适的 PyTorch
 - 复用已安装的 FFmpeg（如果存在）
 - 安装项目依赖
-- 下载Whisper和情感识别模型
+- 下载 Whisper 和情感识别模型到本地目录
+
+**模型文件存储位置**：
+- Whisper 模型：自动缓存到 HuggingFace 默认目录
+- 情感识别模型：`models/emotion/` 目录（项目内）
 
 **手动指定 CUDA 版本**（如需要）:
 ```powershell
@@ -99,6 +103,8 @@ STT-service/
 ├── transcribe_gui.py          # 图形界面
 ├── README.md                  # 项目文档
 ├── API.md                     # API参考文档
+├── models/                    # 本地模型缓存（情感识别）
+│   └── emotion/              # 情感识别模型
 └── src/
     ├── __init__.py
     ├── transcribe.py          # 主程序入口
@@ -205,9 +211,19 @@ STT-service/
 | `disgust` | 厌恶 | 🤢 |
 | `calm` | 平静 | 😌 |
 
-> 注意：情感识别模型使用纯 transformers 实现，自动从 HuggingFace 镜像下载，无需魔法上网。
+> 注意：情感识别模型使用纯 transformers 实现，下载到项目 `models/emotion/` 目录。
 
 ## 常见问题
+
+### Q: 模型文件在哪里？
+**A:** 情感识别模型保存在项目 `models/emotion/` 目录。Whisper 模型自动缓存在 HuggingFace 默认目录。
+
+### Q: 如何清理旧模型缓存？
+**A:** 删除 HuggingFace 默认缓存目录（可选，节省空间）：
+```powershell
+Remove-Item -Recurse "$env:USERPROFILE\.cache\huggingface\hub"
+```
+情感识别模型在项目目录，不会被删除。
 
 ### Q: 提示 "CUDA not available"
 **A:** 确认安装了PyTorch的CUDA版本，并确保NVIDIA驱动已更新。
