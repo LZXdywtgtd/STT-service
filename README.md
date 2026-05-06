@@ -99,6 +99,7 @@ STT-service/
 ├── config.yaml                 # 配置文件
 ├── requirements-windows.txt     # 依赖清单
 ├── install.ps1                 # PowerShell一键安装脚本
+├── download_model.py           # 情感模型下载脚本
 ├── build_exe.bat              # PyInstaller打包脚本
 ├── transcribe_gui.py          # 图形界面
 ├── README.md                  # 项目文档
